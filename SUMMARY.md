@@ -4,7 +4,7 @@
 limited by **road capacity and one quality specification — not by how much wood is available**.
 The Kainuu downside costs **€230k (+0.32%)** and does not change the recommendation.
 
-![Recommended allocation](outputs/fig_allocation.png)
+![Recommended allocation](outputs/fig_allocation.png){width=62%}
 
 Eight routes carry the whole programme and four run at their capacity limit. Every region has
 wood left over, and **Coastal is not used at all**.
@@ -45,7 +45,7 @@ This is the central finding, and it is not the obvious one:
 
 ## Kainuu downside: not material
 
-![Cost exposure to Kainuu availability](outputs/fig_kainuu_sweep.png)
+![Cost exposure to Kainuu availability](outputs/fig_kainuu_sweep.png){width=62%}
 
 Kainuu availability 30% lower (220 → 154) raises total cost from €71.80M to **€72.03M: +€230k,
 +0.32%, +€0.16/m³.** The recommendation stands, for three reasons:

@@ -11,11 +11,15 @@ route capacity and softwood-quality constraints.
 
 ```sh
 uv sync
-uv run python run_analysis.py
+uv run python run_analysis.py    # solve, verify, regenerate outputs/
+./build_pdf.sh                   # render SUMMARY.md -> SUMMARY.pdf (needs pandoc + pdflatex)
 ```
 
-Runs in a few seconds and regenerates everything in `outputs/` from the source workbook. No
-manual steps; every number quoted in the summary comes from a file this produces.
+The analysis runs in a few seconds and regenerates everything in `outputs/` from the source
+workbook. No manual steps; every number quoted in the summary comes from a file this produces.
+
+`build_pdf.sh` produces the 2-page A4 PDF the brief asks for, and warns if a change has pushed it
+over the limit.
 
 ## The model
 
@@ -57,6 +61,7 @@ products are in €1,000; only the reporting layer converts to millions.
 | [src/upm_assignment/scenarios.py](src/upm_assignment/scenarios.py) | Downside case, sweeps, binding-constraint reporting |
 | [src/upm_assignment/report.py](src/upm_assignment/report.py) | Figures and output tables |
 | [run_analysis.py](run_analysis.py) | Driver — regenerates `outputs/` |
+| [build_pdf.sh](build_pdf.sh) | Renders `SUMMARY.md` to the submitted 2-page PDF |
 | `outputs/` | Generated tables (CSV), figures (PNG), `headline_metrics.json` |
 
 ## How the results are checked
