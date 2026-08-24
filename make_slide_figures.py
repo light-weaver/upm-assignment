@@ -22,11 +22,15 @@ from upm_assignment.moo_report import (
     figure_tradeoff,
 )
 from upm_assignment.multiobjective import (
+    CONCENTRATION,
+    COST,
     TRANSPORT,
     build_problem,
+    describe_allocation,
     evaluate_allocation,
     knee_point,
     lexicographic_min_transport,
+    optimise_single,
     payoff_table,
 )
 from upm_assignment.report import (
@@ -50,6 +54,85 @@ FLOOR_RANGES = {
     "Mill Central": (0.50, 0.75),
     "Mill South": (0.40, 0.65),
 }
+
+
+def _supply_slide(title: str, subtitle: str, case, plan: dict) -> str:
+    """One backup slide holding a plan's full source-to-mill allocation."""
+    mills = case.mill_names
+    header = " | ".join(["Source", *mills, "Used / Available"])
+    rule = "|:--|" + "--:|" * (len(mills) + 1)
+    # These slides are a full eight-row table plus a caption, which does not fit
+    # at the deck's base size.
+    lines = [
+        f"## {title}",
+        "",
+        "\\small",
+        "",
+        subtitle,
+        "",
+        f"| {header} |",
+        rule,
+    ]
+    for source in case.source_names:
+        cells = []
+        used = 0.0
+        for mill in mills:
+            volume = float(plan.get(f"x|{source}|{mill}", 0.0) or 0.0)
+            used += volume
+            at_cap = volume > case.capacity[source, mill] - 1e-6 and volume > 1e-6
+            if volume <= 1e-6:
+                cells.append("—")
+            else:
+                cells.append(f"**{volume:,.0f}**" if at_cap else f"{volume:,.0f}")
+        lines.append(
+            f"| {source} | "
+            + " | ".join(cells)
+            + f" | {used:,.0f} / {case.available[source]:,.0f} |"
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def write_supply_backup(case, representation, problem, incumbent: dict) -> Path:
+    """Backup slides with the full allocation behind the two alternative plans.
+
+    Generated rather than written into the deck by hand: the knee is read off a
+    stochastic sample of the front and moves a little between runs, so a
+    hand-copied table would drift out of step with the analysis.
+    """
+    knee = knee_point(representation)
+    co2 = describe_allocation(case, optimise_single(case, problem, TRANSPORT))
+
+    def head(plan: dict) -> str:
+        return (
+            f"Cost **€{plan[COST] / 1000:.3f}M** "
+            f"transport **€{plan[TRANSPORT] / 1000:.3f}M** "
+            f"({plan[TRANSPORT] - incumbent[TRANSPORT]:+,.0f}k) · "
+            f"largest single source **{plan[CONCENTRATION] * 100:.1f}%**"
+        )
+
+    text = "\n\n".join(
+        [
+            _supply_slide(
+                "A7 · Supply detail: lowest-CO₂ plan",
+                head(co2)
+                + "\n\nTransport-minimal plan. Bold marks a route at its capacity"
+                " limit; volumes in 1,000 m³.",
+                case,
+                co2,
+            ),
+            _supply_slide(
+                "A8 · Supply detail: knee plan",
+                head(knee) + "\n\nKnee of the cost-against-diversification curve,  on"
+                " slide 5. Six regions sit level at the minimax cap.",
+                case,
+                knee,
+            ),
+        ]
+    )
+    path = OUTDIR / "supply_backup.md"
+    path.write_text(text + "\n", encoding="utf8")
+    return path
 
 
 def main() -> None:
@@ -122,7 +205,8 @@ def main() -> None:
         # Leave global styling as it was, so a later import does not inherit it.
         document_style()
 
-    print(f"Wrote {len(list(OUTDIR.iterdir()))} slide figures to {OUTDIR}")
+    write_supply_backup(case, representation, problem, incumbent)
+    print(f"Wrote {len(list(OUTDIR.iterdir()))} slide assets to {OUTDIR}")
 
 
 if __name__ == "__main__":

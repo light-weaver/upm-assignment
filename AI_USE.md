@@ -1,20 +1,19 @@
 # Use of generative AI
 
-The brief permits AI use and asks for a note describing it. I used **Claude Code** (Anthropic's
+I used **Claude Code** (Anthropic's
 CLI coding agent) throughout, in an interactive session where I directed the work and reviewed
-each step.
+each step. This includes generating the initial drafts for the code, figures, slide deck,
+as well as this document. The code was manually checked for errors, the figures were
+modified manually for style and clarity, and the language for the slide deck and this document
+was basically rewritten because I did not like how the LLM wrote it.
 
 ## What it was used for
 
 - **Reading the inputs.** Extracting the brief from the `.docx` and the three sheets from the
-  `.xlsx` so I could see the data without opening Office.
-- **Writing the code.** The package in `src/upm_assignment/`, the driver, and the figures were
-  drafted by the assistant against my instructions on structure and approach: a `Case` dataclass
-  with scenarios derived at the data layer rather than by mutating the model, an independent
-  `check_solution()` rather than trusting the solver's status, and finite-difference verification
-  of the shadow prices.
-- **Chart implementation.** Palette selection and matplotlib code, against a colour-vision-safety
-  validator.
+  `.xlsx` so I could see the data without opening Office. I double checked the parsing, seemed fine.
+- **Drafting the problem formulation.** The LLM suggested a problem formulation which I linearlized.
+- **Writing the code.** The code was implemented based on the problem formulation, and    included some sanity checks. I went over the code to make sure it was doing what I wanted. It looked fine, saved me quite a bit of typing.
+- **Figure implementation.** Usually I'd do this myself but I decided to bang my head against the LLM to see what it could do. Getting this to a satisfactory state took longer than actually solving the problem.
 - **Drafting the slide deck and `README.md`**, which I then edited for emphasis and framing.
 - **Build tooling.** Rendering the deck to a beamer PDF, and the checks around it: that the numbers
   quoted on the slides still match the generated outputs, and that no slide overflows its frame.

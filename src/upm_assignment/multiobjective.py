@@ -343,6 +343,23 @@ def lexicographic_min_transport(
     return allocation, evaluate_allocation(case, allocation)
 
 
+def optimise_single(
+    case: Case,
+    problem: Problem,
+    symbol: str,
+    solver: type[BaseSolver] = GurobipySolver,
+) -> dict[tuple[str, str], float]:
+    """Allocation that minimises one objective on its own.
+
+    Used both to build the payoff table and to pull out named corner plans, such
+    as the transport-minimal (lowest CO2) allocation.
+    """
+    results = solver(problem).solve(symbol)
+    if not results.success:
+        raise RuntimeError(f"failed to optimise {symbol}")
+    return allocation_from_result(case, results.optimal_variables)
+
+
 def payoff_table(
     case: Case, problem: Problem, solver: type[BaseSolver] = GurobipySolver
 ) -> tuple[dict[str, float], dict[str, float], pl.DataFrame]:
@@ -367,10 +384,7 @@ def payoff_table(
     """
     rows = []
     for symbol in OBJECTIVES:
-        results = solver(problem).solve(symbol)
-        if not results.success:
-            raise RuntimeError(f"payoff table: failed to optimise {symbol}")
-        allocation = allocation_from_result(case, results.optimal_variables)
+        allocation = optimise_single(case, problem, symbol, solver)
         rows.append({"optimised_for": symbol, **evaluate_allocation(case, allocation)})
 
     table = pl.DataFrame(rows)

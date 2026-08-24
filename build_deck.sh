@@ -17,6 +17,18 @@ mkdir -p "$BUILD"
 echo "== checking deck numbers against outputs/"
 uv run python check_deck.py
 
+# The last two backup slides are generated, because they show the allocation
+# behind the knee plan and the knee is read off a stochastic sample of the front.
+# Copying those tables into the deck by hand would let them drift.
+SUPPLY=outputs/slides/supply_backup.md
+if [ ! -f "$SUPPLY" ]; then
+  echo "   $SUPPLY missing — run: uv run python make_slide_figures.py" >&2
+  exit 1
+fi
+# The blank line matters: without it the first generated heading is absorbed
+# into the last paragraph of DECK.md instead of starting a new slide.
+{ cat deck/DECK.md; printf '\n\n'; cat "$SUPPLY"; } > "$BUILD/DECK.md"
+
 echo "== beamer PDF"
 # Rendered via .tex rather than straight to PDF so the LaTeX log can be inspected.
 # Beamer does not error when a frame overflows -- it silently pushes content off
@@ -25,7 +37,7 @@ echo "== beamer PDF"
 #
 # metropolis is designed for xelatex/lualatex (it wants Fira Sans). Neither has a
 # working font setup here, so this compiles with pdflatex against the default font.
-pandoc deck/DECK.md \
+pandoc "$BUILD/DECK.md" \
   --from markdown-implicit_figures \
   --output "$BUILD/DECK.tex" \
   --to beamer \
