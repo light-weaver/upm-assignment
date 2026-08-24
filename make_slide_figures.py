@@ -93,42 +93,72 @@ def _supply_slide(title: str, subtitle: str, case, plan: dict) -> str:
     return "\n".join(lines)
 
 
-def write_supply_backup(case, representation, problem, incumbent: dict) -> Path:
-    """Backup slides with the full allocation behind the two alternative plans.
+ALTERNATIVES = (
+    "A · Single-objective cost minimisation",
+    "B · Lowest CO₂",
+    "C · Balanced",
+)
 
-    Generated rather than written into the deck by hand: the knee is read off a
+
+def write_supply_backup(case, representation, problem, baseline: dict) -> Path:
+    """Backup slides carrying the full allocation behind each of the three plans.
+
+    Generated rather than written into the deck by hand: plan C is read off a
     stochastic sample of the front and moves a little between runs, so a
     hand-copied table would drift out of step with the analysis.
     """
-    knee = knee_point(representation)
-    co2 = describe_allocation(case, optimise_single(case, problem, TRANSPORT))
+    _, tie_broken = lexicographic_min_transport(case, problem)
+    plans = [
+        (
+            ALTERNATIVES[0],
+            baseline,
+            (
+                "Result of cost-only optimisation, and it is Pareto dominated: an"
+                f" identically-priced plan carries €{baseline[TRANSPORT] - tie_broken[TRANSPORT]:,.0f}k"
+                " less transport. Cost alone cannot tell the two apart."
+            ),
+        ),
+        (
+            ALTERNATIVES[1],
+            describe_allocation(case, optimise_single(case, problem, TRANSPORT)),
+            (
+                "Transport-minimal, so lowest emissions. Costs a rounding error"
+                " more than plan A and emits 2.5% less."
+            ),
+        ),
+        (
+            ALTERNATIVES[2],
+            knee_point(representation),
+            (
+                "Knee of the cost-against-diversification curve. "
+                "Fewer regions are at the route capacity limit, making the plan more robust to a single road "
+                "closure. Costs more than A, but cuts the largest single-source, and is more environmentally friendly."
+            ),
+        ),
+    ]
 
     def head(plan: dict) -> str:
+        # Plan A is the baseline, so comparing it against itself would just print
+        # a pair of zeroes.
+        deltas = (
+            ""
+            if plan is baseline
+            else (
+                f" ({plan[COST] - baseline[COST]:+,.0f}k and "
+                f"{plan[TRANSPORT] - baseline[TRANSPORT]:+,.0f}k vs plan A)"
+            )
+        )
         return (
-            f"Cost **€{plan[COST] / 1000:.3f}M** "
-            f"transport **€{plan[TRANSPORT] / 1000:.3f}M** "
-            f"({plan[TRANSPORT] - incumbent[TRANSPORT]:+,.0f}k) · "
-            f"largest single source **{plan[CONCENTRATION] * 100:.1f}%**"
+            f"Cost **€{plan[COST] / 1000:.3f}M** · "
+            f"transport **€{plan[TRANSPORT] / 1000:.3f}M** · "
+            f"largest single source **{plan[CONCENTRATION] * 100:.1f}%**{deltas}"
         )
 
     text = "\n\n".join(
-        [
-            _supply_slide(
-                "A7 · Supply detail: lowest-CO₂ plan",
-                head(co2)
-                + "\n\nTransport-minimal plan. Bold marks a route at its capacity"
-                " limit; volumes in 1,000 m³.",
-                case,
-                co2,
-            ),
-            _supply_slide(
-                "A8 · Supply detail: knee plan",
-                head(knee) + "\n\nKnee of the cost-against-diversification curve,  on"
-                " slide 5. Six regions sit level at the minimax cap.",
-                case,
-                knee,
-            ),
-        ]
+        _supply_slide(
+            f"A{index} · Supply detail: {label}", f"{head(plan)}\n\n{note}", case, plan
+        )
+        for index, (label, plan, note) in enumerate(plans, start=6)
     )
     path = OUTDIR / "supply_backup.md"
     path.write_text(text + "\n", encoding="utf8")
@@ -205,7 +235,9 @@ def main() -> None:
         # Leave global styling as it was, so a later import does not inherit it.
         document_style()
 
-    write_supply_backup(case, representation, problem, incumbent)
+    write_supply_backup(
+        case, representation, problem, describe_allocation(case, base.allocation)
+    )
     print(f"Wrote {len(list(OUTDIR.iterdir()))} slide assets to {OUTDIR}")
 
 

@@ -111,30 +111,36 @@ def _layout(title: str, subtitle: str) -> dict:
 
 
 def _highlights(
-    incumbent: dict, improved: dict | None, knee: dict | None
+    least_cost: dict, lowest_co2: dict | None, balanced: dict | None
 ) -> list[tuple[dict, str, str, str]]:
-    """The named plans worth marking on top of the front, in legend order."""
+    """The three plans marked on top of the front, in legend order.
+
+    Plan A is what cost-only optimisation returns; it sits off the front because
+    it is dominated. B and C are what the extra objectives expose. Neither is put
+    forward as the answer.
+    """
     marks: list[tuple[dict, str, str, str]] = [
-        (incumbent, "Incumbent (cost-optimal)", INCUMBENT, "diamond")
+        (least_cost, "A · Cost minimisation (dominated)", INCUMBENT, "diamond")
     ]
-    if improved is not None:
-        marks.append((improved, "Free tie-break (same cost)", IMPROVED, "diamond-open"))
-    if knee is not None:
-        marks.append((knee, "Knee: recommended plan", KNEE, "square"))
+    if lowest_co2 is not None:
+        marks.append((lowest_co2, "B · Lowest CO₂", IMPROVED, "diamond-open"))
+    if balanced is not None:
+        marks.append((balanced, "C · Balanced", KNEE, "square"))
     return marks
 
 
 def write_scatter_3d(
     front: pl.DataFrame,
-    incumbent: dict,
+    least_cost: dict,
     path: Path,
-    improved: dict | None = None,
-    knee: dict | None = None,
+    lowest_co2: dict | None = None,
+    balanced: dict | None = None,
 ) -> Path:
     """Rotatable 3-D scatter of the three objectives, with supply tables on hover.
 
-    The front is drawn as a cloud; the plans that carry the recommendation are
-    marked on top of it, each with its own supply table on hover.
+    The front is drawn as a cloud and the three options are marked on top of it,
+    each with its own supply table on hover, so a reader can compare the plans
+    themselves rather than only their objective values.
     """
     fig = go.Figure()
     fig.add_trace(
@@ -149,7 +155,7 @@ def write_scatter_3d(
             hoverinfo="text",
         )
     )
-    for row, label, colour, symbol in _highlights(incumbent, improved, knee):
+    for row, label, colour, symbol in _highlights(least_cost, lowest_co2, balanced):
         fig.add_trace(
             go.Scatter3d(
                 x=[row[CONCENTRATION] * 100],
@@ -188,18 +194,16 @@ def write_scatter_3d(
 def write_parallel_coordinates(
     front: pl.DataFrame,
     path: Path,
-    incumbent: dict | None = None,
-    improved: dict | None = None,
-    knee: dict | None = None,
+    least_cost: dict | None = None,
+    lowest_co2: dict | None = None,
+    balanced: dict | None = None,
 ) -> Path:
     """Brushable parallel coordinates over the representation.
 
     Plotly draws parallel coordinates as one trace, so a named plan cannot simply
     be overlaid on top. Instead the named plans are appended as extra lines and
     the whole set is coloured by role rather than by a continuous variable, with a
-    labelled colour bar standing in for a legend. The incumbent is included even
-    though it is dominated, because seeing where today's plan sits against the
-    front is the point of the view.
+    labelled colour bar standing in for a legend.
 
     There is no per-line hover in this trace type, so the supply tables live on
     the 3-D page.
@@ -207,10 +211,10 @@ def write_parallel_coordinates(
     named = (
         [
             (row, label)
-            for row, label, _, _ in _highlights(incumbent, improved, knee)
+            for row, label, _, _ in _highlights(least_cost, lowest_co2, balanced)
             if row is not None
         ]
-        if incumbent is not None
+        if least_cost is not None
         else []
     )
 

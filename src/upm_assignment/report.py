@@ -128,7 +128,7 @@ def _title(ax: plt.Axes, title: str, subtitle: str) -> None:
 
 
 def figure_allocation(solution: Solution, path: Path) -> Path:
-    """The recommended plan as a source x mill grid.
+    """The cost-minimising plan as a source x mill grid.
 
     Cell shade encodes volume; a ring marks a route running at its capacity limit,
     so the constraint story and the plan are legible in one object.
@@ -185,7 +185,7 @@ def figure_allocation(solution: Solution, path: Path) -> Path:
 
     _title(
         ax,
-        "Recommended allocation",
+        "Cost-minimising allocation",
         "1,000 m³ per source–mill route · orange outline = route at capacity",
     )
     fig.savefig(path)

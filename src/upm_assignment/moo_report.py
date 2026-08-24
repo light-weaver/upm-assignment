@@ -2,7 +2,7 @@
 
 Reuses the palette and styling from :mod:`upm_assignment.report` so these charts
 sit beside the single-objective ones as one system. The cost-optimal plan (the
-cost-optimal recommendation) is drawn on every figure as the *incumbent*, so
+cost-optimal plan) is drawn on every figure as the *incumbent*, so
 each chart answers "where does today's plan sit on this front?" rather than
 showing an anonymous point cloud.
 """
@@ -233,7 +233,7 @@ def figure_projections(
         fig.text(
             0.0,
             1.02,
-            "Diamond = recommended plan; star = the same plan tie-broken "
+            "Diamond = cost-optimal plan; star = the same plan tie-broken "
             "for transport. The move is free, and cost/transport are near-collinear.",
             fontsize=_fs(7),
             color=INK_MUTED,

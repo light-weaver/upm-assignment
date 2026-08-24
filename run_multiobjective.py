@@ -36,6 +36,7 @@ from upm_assignment.multiobjective import (
     evaluate_allocation,
     knee_point,
     lexicographic_min_transport,
+    optimise_single,
     payoff_table,
     represent,
     summarise,
@@ -71,7 +72,7 @@ def main(n_points: int = DEFAULT_POINTS) -> None:
 
     # The cost optimum is not unique. Tie-breaking on transport costs nothing and
     # is the clearest single result the three-objective view produces.
-    improved_allocation, improved = lexicographic_min_transport(case, problem)
+    _, improved = lexicographic_min_transport(case, problem)
     saving = incumbent[TRANSPORT] - improved[TRANSPORT]
     print(
         f"tie-broken for transport: {improved[TRANSPORT]:.2f} vs {incumbent[TRANSPORT]:.2f} "
@@ -136,21 +137,25 @@ def main(n_points: int = DEFAULT_POINTS) -> None:
     )
     # The interactive views carry the full plan behind each point, so they take
     # described allocations rather than bare objective vectors.
-    incumbent_row = describe_allocation(case, incumbent_solution.allocation)
-    improved_row = describe_allocation(case, improved_allocation)
+    # Plan A is the untouched single-objective answer, which is the point: it is
+    # dominated, and cost-only optimisation has no way to see that.
+    least_cost_row = describe_allocation(case, incumbent_solution.allocation)
+    lowest_co2_row = describe_allocation(
+        case, optimise_single(case, problem, TRANSPORT)
+    )
     write_scatter_3d(
         front,
-        incumbent_row,
+        least_cost_row,
         OUTDIR / "pareto_3d.html",
-        improved=improved_row,
-        knee=knee,
+        lowest_co2=lowest_co2_row,
+        balanced=knee,
     )
     write_parallel_coordinates(
         front,
         OUTDIR / "pareto_parallel.html",
-        incumbent=incumbent_row,
-        improved=improved_row,
-        knee=knee,
+        least_cost=least_cost_row,
+        lowest_co2=lowest_co2_row,
+        balanced=knee,
     )
 
     headline = {

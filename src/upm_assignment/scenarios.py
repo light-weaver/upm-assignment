@@ -92,8 +92,8 @@ def availability_sweep(
 
     The curve is piecewise linear; each slope segment is the marginal value of that
     region's wood, and each kink is a point where the plan restructures. That makes
-    it the direct answer to "how far can this fall before the recommendation
-    changes", rather than a single point estimate.
+    it the direct answer to "how far can this fall before the plan changes",
+    rather than a single point estimate.
     """
     base_available = case.available[region]
     rows = []

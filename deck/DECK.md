@@ -1,11 +1,11 @@
 ---
 title: "Wood sourcing and mill allocation"
-subtitle: "Recommendation for the coming planning period"
+subtitle: "Three options for the coming planning period"
 author: "Advanced Analytics case"
 date: ""
 ---
 
-## Recommendation from cost minimization: supply all three mills for €71.8M
+## Cost minimisation: supply all three mills for €71.8M
 
 ::: columns
 :::: {.column width="56%"}
@@ -25,6 +25,8 @@ date: ""
 Eight routes carry the whole programme.
 **Four run at their capacity limit**
 (orange). Coastal is not used at all.
+
+This is termed the **Incumbent plan** in later slides.
 
 ::::
 :::
@@ -106,7 +108,7 @@ proxy, because emissions track tonne-kilometres
 and transport moves far more than total cost:
 about 11% across the front against 1.5%.
 
-**A free win of €160k.** Two plans tie at
+**A free win of €160k using multiobjective optimisation.** Two plans tie at
 €53.00/m³ delivered but split that between
 purchase and haulage differently. Switching
 cuts transport, and emissions, by **2.17% at
@@ -126,41 +128,29 @@ Below ≈14% the rate climbs **tenfold**.
 ::::
 :::
 
-## Decision, and the question to settle first
+## What multiobjective optimisation adds
 
-::: columns
-:::: {.column width="50%"}
+\small
 
-### Approve
+**Plan A is what cost-only optimisation returns today, and it is dominated:** an
+identically-priced plan carries €160k less transport, and cost alone cannot tell
+the two apart. B and C are what becomes visible once transport and supply
+concentration are optimised alongside cost.
 
-Choose between three options:
+| | Cost | Transport | Max source |
+|:--|--:|--:|--:|
+| **A** Cost minimisation | €71.8M | €7.371M | 16.8% |
+| **B** Lowest CO₂ | €71.8M | **€7.186M** | 16.8% |
+| **C** Balanced | €71.9M | €7.343M | **14.2%** |
 
-- Traditional cost minimization, €71.80M
-- CO2 reduction at no extra cost, €71.80M
-- Diversification at €72.0M, a €0.2M premium, but a 14% reduction in the largest single-source share and comparable CO₂ cost to the traditional plan.
+- **B cuts emissions €185k** on a €72M programme, at unchanged
+  supply concentration.
+- **C beats A on emissions *and* diversification**, taking the largest single-source
+  dependency from 16.8% to 14.2% for €187k.
 
-
-::::
-:::: {.column width="50%"}
-
-### Settle before implementing
-
-**Is route capacity physical or commercial?**
-Four roads are full and the tightest is worth
-€2.50/m³. If it means contracted haulage, buy
-more rather than re-source. This is worth more
-than the entire Kainuu question.
-
-Two assumptions carry residual risk: softwood
-share is treated as fixed when it is partly a
-purchasing choice, and procurement cost is
-assumed linear up to a hard cap.
-
-::::
-:::
-
-\scriptsize
-**Method.** LP over 24 source–mill routes, costs linear per the brief; re-solved with three objectives for the trade-off above. Shadow prices independently re-derived, every plan re-checked outside the solver. Detail in backup slides to follow.
+Before choosing between B and C, consider whether the **route capacity constraint is physical or commercial?** Four roads are full and
+the tightest is worth €2.50/m³. If it means contracted haulage, buy more rather than
+re-source. Worth more than the entire Kainuu question.
 
 # Backup slides for the interview
 
@@ -210,20 +200,3 @@ The incumbent plan is not Pareto optimal. The dashed line is the same plan tie-b
 - **Every plan.** All four constraint families and the objective recomputed from the allocation itself, independently of the solver, for the base case, every scenario and all 60 Pareto solutions.
 - **Every shadow price.** All 35 re-derived by re-solving with perturbed inputs and compared against the reported duals. This covers route capacity and the quality floors, not just availability, because availability does not bind here and checking it alone would compare zero against zero.
 - **Alternative optima.** The LP is indifferent on one 80-unit route choice, and the front is filtered for non-dominance. That indifference is where the free €160k was found.
-
-## A6 · Allocation detail
-
-| Source | Mill North | Mill Central | Mill South | Used / Available |
-|:--|--:|--:|--:|--:|
-| North Karelia | 240 | — | — | 240 / 280 |
-| Kainuu | **210** | — | — | 210 / 220 |
-| Savonia | — | **240** | — | 240 / 260 |
-| Central Finland | — | 116 | 80 | 196 / 240 |
-| Ostrobothnia | — | 144 | — | 144 / 210 |
-| South Karelia | — | — | **220** | 220 / 230 |
-| Pirkanmaa | — | — | **180** | 180 / 190 |
-| Coastal | — | — | — | 0 / 160 |
-
-**Bold** marks a route at its capacity limit. Volumes in 1,000 m³.
-
-Under the Kainuu −30% scenario only Mill North changes: Kainuu 210 → 154, North Karelia 240 → 260, Ostrobothnia 0 → 36.
