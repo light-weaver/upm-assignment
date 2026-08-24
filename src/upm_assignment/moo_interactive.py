@@ -17,13 +17,18 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import plotly.graph_objects as go
 import polars as pl
 
 from upm_assignment.multiobjective import CONCENTRATION, COST, TRANSPORT
 from upm_assignment.report import INK, INK_MUTED, SERIES, SURFACE
 
-FRONT, INCUMBENT = SERIES[0], SERIES[1]
+FRONT, INCUMBENT, IMPROVED = SERIES[0], SERIES[1], SERIES[2]
+KNEE = "#14406f"  # darkest step of the volume ramp, so it reads as an anchor
+# The front is drawn in a light tint on the parallel-coordinates page so the
+# three named plans read on top of sixty background lines.
+FRONT_TINT = "#9cc1ec"
 ROUTE_PREFIX = "x|"
 # Plotly renders hover text as SVG, which collapses ordinary runs of spaces;
 # non-breaking spaces are what actually hold a column aligned.
@@ -59,11 +64,12 @@ def _supply_table(row: dict, threshold: float = 1e-6) -> str:
     return "<br>".join(lines)
 
 
-def _hover_text(front: pl.DataFrame) -> list[str]:
-    """Objective values plus the supply table, one string per solution."""
+def _hover_rows(rows: list[dict], heading: str | None = None) -> list[str]:
+    """Objective values plus the supply table, one string per plan."""
     return [
         "<br>".join(
-            [
+            ([f"<b>{heading}</b>"] if heading else [])
+            + [
                 (
                     f"<b>Cost €{row[COST] / 1000:.3f}M</b>"
                     f"{NBSP}·{NBSP}Transport €{row[TRANSPORT] / 1000:.3f}M"
@@ -77,8 +83,12 @@ def _hover_text(front: pl.DataFrame) -> list[str]:
                 _supply_table(row),
             ]
         )
-        for row in front.iter_rows(named=True)
+        for row in rows
     ]
+
+
+def _hover_text(front: pl.DataFrame) -> list[str]:
+    return _hover_rows(list(front.iter_rows(named=True)))
 
 
 def _layout(title: str, subtitle: str) -> dict:
@@ -100,10 +110,32 @@ def _layout(title: str, subtitle: str) -> dict:
     }
 
 
+def _highlights(
+    incumbent: dict, improved: dict | None, knee: dict | None
+) -> list[tuple[dict, str, str, str]]:
+    """The named plans worth marking on top of the front, in legend order."""
+    marks: list[tuple[dict, str, str, str]] = [
+        (incumbent, "Incumbent (cost-optimal)", INCUMBENT, "diamond")
+    ]
+    if improved is not None:
+        marks.append((improved, "Free tie-break (same cost)", IMPROVED, "diamond-open"))
+    if knee is not None:
+        marks.append((knee, "Knee: recommended plan", KNEE, "square"))
+    return marks
+
+
 def write_scatter_3d(
-    front: pl.DataFrame, incumbent: dict[str, float], path: Path
+    front: pl.DataFrame,
+    incumbent: dict,
+    path: Path,
+    improved: dict | None = None,
+    knee: dict | None = None,
 ) -> Path:
-    """Rotatable 3-D scatter of the three objectives, with supply tables on hover."""
+    """Rotatable 3-D scatter of the three objectives, with supply tables on hover.
+
+    The front is drawn as a cloud; the plans that carry the recommendation are
+    marked on top of it, each with its own supply table on hover.
+    """
     fig = go.Figure()
     fig.add_trace(
         go.Scatter3d(
@@ -117,18 +149,20 @@ def write_scatter_3d(
             hoverinfo="text",
         )
     )
-    fig.add_trace(
-        go.Scatter3d(
-            x=[incumbent[CONCENTRATION] * 100],
-            y=[incumbent[COST] / 1000],
-            z=[incumbent[TRANSPORT] / 1000],
-            mode="markers",
-            marker={"size": 10, "color": INCUMBENT, "symbol": "diamond"},
-            name="Incumbent (cost-optimal)",
-            hoverinfo="text",
-            text=["Incumbent: the cost-optimal plan in the recommendation"],
+    for row, label, colour, symbol in _highlights(incumbent, improved, knee):
+        fig.add_trace(
+            go.Scatter3d(
+                x=[row[CONCENTRATION] * 100],
+                y=[row[COST] / 1000],
+                z=[row[TRANSPORT] / 1000],
+                mode="markers",
+                marker={"size": 9, "color": colour, "symbol": symbol},
+                name=label,
+                text=_hover_rows([row], heading=label),
+                hoverinfo="text",
+            )
         )
-    )
+
     fig.update_layout(
         **_layout(
             "Pareto front, three objectives",
@@ -151,44 +185,83 @@ def write_scatter_3d(
     return path
 
 
-def write_parallel_coordinates(front: pl.DataFrame, path: Path) -> Path:
+def write_parallel_coordinates(
+    front: pl.DataFrame,
+    path: Path,
+    incumbent: dict | None = None,
+    improved: dict | None = None,
+    knee: dict | None = None,
+) -> Path:
     """Brushable parallel coordinates over the representation.
 
-    Plotly's parallel coordinates carry no per-line hover, so the supply detail
-    lives on the 3-D page. What this view is for is filtering: drag a range on any
-    axis and everything outside it greys out.
+    Plotly draws parallel coordinates as one trace, so a named plan cannot simply
+    be overlaid on top. Instead the named plans are appended as extra lines and
+    the whole set is coloured by role rather than by a continuous variable, with a
+    labelled colour bar standing in for a legend. The incumbent is included even
+    though it is dominated, because seeing where today's plan sits against the
+    front is the point of the view.
+
+    There is no per-line hover in this trace type, so the supply tables live on
+    the 3-D page.
     """
+    named = (
+        [
+            (row, label)
+            for row, label, _, _ in _highlights(incumbent, improved, knee)
+            if row is not None
+        ]
+        if incumbent is not None
+        else []
+    )
+
+    def column(symbol: str, scale: float = 1.0) -> np.ndarray:
+        base = front[symbol].to_numpy() * scale
+        return np.concatenate([base, [row[symbol] * scale for row, _ in named]])
+
+    regions = np.concatenate(
+        [
+            front["regions_used"].to_numpy(),
+            [row["regions_used"] for row, _ in named],
+        ]
+    )
+    # 0 = the front itself, then one band per named plan.
+    role = np.concatenate([np.zeros(front.height), np.arange(1, len(named) + 1)])
+    palette = [FRONT_TINT, INCUMBENT, IMPROVED, KNEE][: len(named) + 1]
+    bands = len(palette)
+    colorscale = [
+        [i / bands if j == 0 else (i + 1) / bands, colour]
+        for i, colour in enumerate(palette)
+        for j in (0, 1)
+    ]
+
     fig = go.Figure(
         go.Parcoords(
             line={
-                "color": front[CONCENTRATION].to_numpy() * 100,
-                "colorscale": [[0, "#14406f"], [0.5, "#2a78d6"], [1, "#9cc1ec"]],
+                "color": role,
+                "colorscale": colorscale,
+                "cmin": 0,
+                "cmax": bands,
                 "showscale": True,
                 "colorbar": {
-                    "title": {"text": "Max share %", "side": "right"},
+                    "tickmode": "array",
+                    "tickvals": [i + 0.5 for i in range(bands)],
+                    "ticktext": ["Pareto front"] + [label for _, label in named],
                     "x": 1.02,
+                    "thickness": 14,
+                    "len": 0.6,
                 },
             },
             dimensions=[
-                {"label": "Total cost (€M)", "values": front[COST].to_numpy() / 1000},
-                {
-                    "label": "Transport (€M)",
-                    "values": front[TRANSPORT].to_numpy() / 1000,
-                },
-                {
-                    "label": "Max source share (%)",
-                    "values": front[CONCENTRATION].to_numpy() * 100,
-                },
-                {"label": "Regions used", "values": front["regions_used"].to_numpy()},
+                {"label": "Total cost (€M)", "values": column(COST, 1 / 1000)},
+                {"label": "Transport (€M)", "values": column(TRANSPORT, 1 / 1000)},
+                {"label": "Max source share (%)", "values": column(CONCENTRATION, 100)},
+                {"label": "Regions used", "values": regions},
             ],
         )
     )
     fig.update_layout(
-        **_layout(
-            "Trade-offs across the representation",
-            "Drag a range on any axis to filter the set down to a shortlist.",
-        ),
-        margin={"l": 90, "r": 110, "t": 90, "b": 50},
+        **_layout("Trade-offs across the representation", subtitle=""),
+        margin={"l": 90, "r": 160, "t": 90, "b": 50},
         height=620,
     )
     fig.write_html(path, include_plotlyjs=True, full_html=True)

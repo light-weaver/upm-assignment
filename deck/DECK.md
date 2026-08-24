@@ -5,7 +5,7 @@ author: "Advanced Analytics case"
 date: ""
 ---
 
-## Recommendation: supply all three mills for €71.8M
+## Recommendation from cost minimization: supply all three mills for €71.8M
 
 ::: columns
 :::: {.column width="56%"}
@@ -178,7 +178,7 @@ subject to  sum_s x[s,m]  =  demand[m]              mill supplied in full
    sum_s softwood[s] * x[s,m] >= floor[m] * demand[m]   quality floor
 ```
 
-**The one modelling step worth naming.** The quality requirement is stated as a ratio, the softwood share averaged over everything delivered, and a ratio of decisions is not linear. Because each mill's volume is fixed it rewrites exactly as the last line above, an absolute floor on softwood volume: for Mill North, 0.68 × 450 = **"deliver at least 306 units of softwood"**. The model stays a pure LP, so the optimum is global and the shadow prices are exact.
+**The one modelling step worth naming.** The quality requirement is stated as a ratio, the softwood share averaged over everything delivered, and a ratio of decisions is not linear. Because each mill's volume is fixed it rewrites exactly as the last line above, an absolute floor on softwood volume: for Mill North, 0.68 × 450 = **"deliver at least 306 units of softwood"**. The model stays a pure LP, so the optimum is global and the shadow prices are exact. Solving this model leads to the orange **Incumbent plan**.
 
 **Assumptions.** Costs linear over the supplied ranges; no fixed order costs or minimum shipment sizes; each region's softwood share fixed; each mill supplied exactly to requirement.
 
@@ -187,26 +187,29 @@ subject to  sum_s x[s,m]  =  demand[m]              mill supplied in full
 ![](outputs/slides/fig_softwood_floors.png){width=88%}
 
 Only Mill Central's floor costs anything today. The maximum achievable softwood share is
-**75.7% North · 71.6% Central · 64.1% South**. Past those points a tighter specification is not more expensive, it is infeasible. **Mill North already sits at its ceiling.**
+**75.7% North · 71.6% Central · 64.1% South**. Past those points a tighter specification is infeasible. **Mill North already sits at its ceiling.**
 
 ## A3 · The full three-objective front
 
 ![](outputs/slides/fig_projections.png){width=100%}
 
-Cost and transport move together, so the front is **effectively two-dimensional**. There is no genuine three-way tension, and the real decision is the single cost-against-diversification trade-off shown on slide 4.
+Based on my experience with multiobjective optimization, I assumed that the model shown in
+A1 is probably leaving out important trade-offs.
+So I implemented a three-objective version of the problem optimizing total cost, transport cost and largest single-source share. The two- dimensional projections of the front are shown here. I used the so-called IPR algorithm to solve this. It is my own invention built for
+problems like this (though albeit for more complex ones).
 
 ## A4 · Trade-offs across the representation
 
 ![](outputs/slides/fig_parallel_coordinates.png){width=78%}
 
-The incumbent plan is one corner of the front: best on cost, worst on concentration. The dashed line is the same plan tie-broken for transport, which is the free move.
+The incumbent plan is not Pareto optimal. The dashed line is the same plan tie-broken for transport, which is the free move.
 
 ## A5 · How the numbers were checked
 
 - **Data.** The workbook's delivered unit cost re-derived from procurement plus transport on all 24 routes rather than trusted.
 - **Every plan.** All four constraint families and the objective recomputed from the allocation itself, independently of the solver, for the base case, every scenario and all 60 Pareto solutions.
 - **Every shadow price.** All 35 re-derived by re-solving with perturbed inputs and compared against the reported duals. This covers route capacity and the quality floors, not just availability, because availability does not bind here and checking it alone would compare zero against zero.
-- **Alternative optima.** The LP is genuinely indifferent on one 80-unit route choice, and the front is filtered for non-dominance. That indifference is where the free €160k was found.
+- **Alternative optima.** The LP is indifferent on one 80-unit route choice, and the front is filtered for non-dominance. That indifference is where the free €160k was found.
 
 ## A6 · Allocation detail
 

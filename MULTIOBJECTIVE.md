@@ -1,7 +1,7 @@
 # Three-objective extension: what else the sourcing plan could optimise
 
-*Extension beyond the assignment brief. The on-brief answer is in [SUMMARY.md](SUMMARY.md) and
-in the submitted deck; nothing here changes it.*
+*Extension beyond the assignment brief. The on-brief answer is the submitted deck;
+nothing here changes it.*
 
 The recommended plan minimises delivered cost alone. Two other quantities in this data
 genuinely conflict with cost, so this reformulates the same feasible set with three
@@ -20,7 +20,7 @@ stays linear and every point on the front is exact.
 
 ### 1. The recommended plan leaves a free CO₂ saving on the table
 
-The cost optimum is **not unique**. [SUMMARY.md](SUMMARY.md) already flags an 80-unit tie at
+The cost optimum is **not unique**. There is an 80-unit tie at
 Mill South between Central Finland and Coastal, both at €53.00/m³ delivered. The three-objective
 view shows those two ties are *not* equivalent:
 
@@ -80,10 +80,14 @@ with transport almost entirely along for the ride.
 ![Trade-offs across the representation](outputs/moo/fig_parallel_coordinates.png)
 
 **Interactive versions.** `outputs/moo/pareto_3d.html` is a rotatable scatter of the three
-objectives; hovering a point shows its objective values and the full source-to-mill supply plan,
-so a solution can be read straight off the chart. `outputs/moo/pareto_parallel.html` is brushable
-parallel coordinates, for filtering the 60 solutions down to a shortlist without anyone having to
-commit to weights first. Both are self-contained and work offline.
+objectives. Hovering any point shows its objective values and the full source-to-mill supply plan,
+so a solution can be read straight off the chart rather than looked up in the CSV.
+`outputs/moo/pareto_parallel.html` is brushable parallel coordinates: drag a range on any axis to
+filter the set down to a shortlist without anyone having to commit to weights first.
+
+Three plans are marked on both pages: the **incumbent** cost-optimal plan, the **free tie-break**
+that costs the same and carries €160k less transport, and the **knee**, which is the recommended
+plan. Both pages are self-contained and work offline.
 
 ## Candidate plans
 

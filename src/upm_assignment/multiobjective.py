@@ -529,40 +529,49 @@ def knee_point(front: pl.DataFrame, x: str = CONCENTRATION, y: str = COST) -> di
     return {**row, "knee_distance": float(distance[index])}
 
 
-def summarise(case: Case, representation: Representation) -> pl.DataFrame:
-    """Attach interpretable columns to each representative solution."""
+def describe_allocation(case: Case, allocation: dict[tuple[str, str], float]) -> dict:
+    """One allocation rendered in the same shape as a row of the front.
+
+    Objectives, the interpretable columns, and the full route breakdown under
+    ``x|source|mill`` keys. Having a single shape means a plan that is not part of
+    the representation, such as the incumbent or the tie-broken variant, can be
+    dropped onto the same figures and hover machinery without special cases.
+    """
     softwood, delivered = case.softwood, case.delivered_cost
     total = float(sum(case.demand.values()))
-    extra: list[dict[str, object]] = []
-    for allocation in representation.allocations:
-        usage = {
-            s: sum(v for (src, _), v in allocation.items() if src == s)
-            for s in case.source_names
-        }
-        largest = max(usage, key=lambda s: usage[s])
-        shares = {}
-        for m in case.mill_names:
-            volume = sum(v for (_, mill), v in allocation.items() if mill == m)
-            shares[m] = (
-                sum(softwood[s] * v for (s, mill), v in allocation.items() if mill == m)
-                / volume
-                if volume
-                else 0.0
-            )
-        # The full allocation travels with each solution so downstream figures can
-        # show the supply table for the point under the cursor.
-        routes = {
-            f"x|{src}|{mill}": volume for (src, mill), volume in allocation.items()
-        }
-        extra.append(
-            {
-                **routes,
-                "largest_source": largest,
-                "largest_source_volume": usage[largest],
-                "regions_used": sum(1 for v in usage.values() if v > 1e-6),
-                "avg_unit_cost": sum(delivered[k] * v for k, v in allocation.items())
-                / total,
-                **{f"softwood_{m.split()[-1].lower()}": v for m, v in shares.items()},
-            }
+    usage = {
+        s: sum(v for (src, _), v in allocation.items() if src == s)
+        for s in case.source_names
+    }
+    largest = max(usage, key=lambda s: usage[s])
+    shares = {}
+    for m in case.mill_names:
+        volume = sum(v for (_, mill), v in allocation.items() if mill == m)
+        shares[m] = (
+            sum(softwood[s] * v for (s, mill), v in allocation.items() if mill == m)
+            / volume
+            if volume
+            else 0.0
         )
+    return {
+        **evaluate_allocation(case, allocation),
+        **{f"x|{src}|{mill}": volume for (src, mill), volume in allocation.items()},
+        "largest_source": largest,
+        "largest_source_volume": usage[largest],
+        "regions_used": sum(1 for v in usage.values() if v > 1e-6),
+        "avg_unit_cost": sum(delivered[k] * v for k, v in allocation.items()) / total,
+        **{f"softwood_{m.split()[-1].lower()}": v for m, v in shares.items()},
+    }
+
+
+def summarise(case: Case, representation: Representation) -> pl.DataFrame:
+    """Attach interpretable columns to each representative solution."""
+    extra = [
+        {
+            k: v
+            for k, v in describe_allocation(case, allocation).items()
+            if k not in OBJECTIVES
+        }
+        for allocation in representation.allocations
+    ]
     return pl.concat([representation.points, pl.DataFrame(extra)], how="horizontal")

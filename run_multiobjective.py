@@ -32,6 +32,7 @@ from upm_assignment.multiobjective import (
     OBJECTIVES,
     TRANSPORT,
     build_problem,
+    describe_allocation,
     evaluate_allocation,
     knee_point,
     lexicographic_min_transport,
@@ -61,7 +62,7 @@ def main(n_points: int = DEFAULT_POINTS) -> None:
     print("ideal:", {k: round(v, 4) for k, v in ideal.items()})
     print("nadir (estimated):", {k: round(v, 4) for k, v in nadir.items()})
 
-    # The incumbent is the plan actually recommended in SUMMARY.md, not a corner
+    # The incumbent is the cost-optimal plan itself, not a corner
     # recovered from the payoff table -- the cost-optimal solution is not unique,
     # so its transport and concentration depend on how the solver breaks ties.
     incumbent_solution = solve(case)
@@ -70,7 +71,7 @@ def main(n_points: int = DEFAULT_POINTS) -> None:
 
     # The cost optimum is not unique. Tie-breaking on transport costs nothing and
     # is the clearest single result the three-objective view produces.
-    _, improved = lexicographic_min_transport(case, problem)
+    improved_allocation, improved = lexicographic_min_transport(case, problem)
     saving = incumbent[TRANSPORT] - improved[TRANSPORT]
     print(
         f"tie-broken for transport: {improved[TRANSPORT]:.2f} vs {incumbent[TRANSPORT]:.2f} "
@@ -133,8 +134,24 @@ def main(n_points: int = DEFAULT_POINTS) -> None:
         nadir,
         OUTDIR / "fig_parallel_coordinates.png",
     )
-    write_scatter_3d(front, incumbent, OUTDIR / "pareto_3d.html")
-    write_parallel_coordinates(front, OUTDIR / "pareto_parallel.html")
+    # The interactive views carry the full plan behind each point, so they take
+    # described allocations rather than bare objective vectors.
+    incumbent_row = describe_allocation(case, incumbent_solution.allocation)
+    improved_row = describe_allocation(case, improved_allocation)
+    write_scatter_3d(
+        front,
+        incumbent_row,
+        OUTDIR / "pareto_3d.html",
+        improved=improved_row,
+        knee=knee,
+    )
+    write_parallel_coordinates(
+        front,
+        OUTDIR / "pareto_parallel.html",
+        incumbent=incumbent_row,
+        improved=improved_row,
+        knee=knee,
+    )
 
     headline = {
         "n_solutions": len(front),

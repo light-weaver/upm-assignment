@@ -2,7 +2,7 @@
 
     uv run python run_analysis.py
 
-Writes to outputs/. Every number quoted in SUMMARY.md comes from a file this
+Writes to outputs/. Every number quoted in the deck comes from a file this
 script produces; nothing is transcribed by hand.
 """
 

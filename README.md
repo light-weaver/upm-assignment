@@ -8,8 +8,6 @@ route capacity and softwood-quality constraints.
 maximum of 5 slides *or* 2 pages; the deck is the 5-slide option, with clearly marked backup
 slides after it for interview follow-ups.
 
-[SUMMARY.md](SUMMARY.md) is the long-form written backing for the same analysis (it also renders
-to a 2-page PDF via `build_pdf.sh`, the alternative form of the deliverable).
 [AI_USE.md](AI_USE.md) records how generative AI was used.
 
 [MULTIOBJECTIVE.md](MULTIOBJECTIVE.md) is an extension **beyond the brief**: the same feasible
@@ -25,7 +23,6 @@ uv run python run_analysis.py       # solve, verify, regenerate outputs/
 uv run python run_multiobjective.py # three-objective extension -> outputs/moo/
 uv run python make_slide_figures.py # figures restyled for slides -> outputs/slides/
 ./build_deck.sh                     # DECK.md -> DECK.pdf              <- the submission
-./build_pdf.sh                      # SUMMARY.md -> SUMMARY.pdf (the 2-page alternative)
 ```
 
 The analysis runs in a few seconds and regenerates everything in `outputs/` from the source
@@ -35,9 +32,6 @@ workbook. No manual steps; every number quoted in the summary comes from a file 
 number on the slides still matches `outputs/`. The LaTeX log is then scanned for overfull frames,
 because beamer does not error when a slide overflows, it silently pushes the content off the
 bottom of the page.
-
-`build_pdf.sh` produces the 2-page written alternative and warns if a change has pushed it over
-the limit.
 
 The interactive views of the Pareto front are separate self-contained pages,
 `outputs/moo/pareto_3d.html` and `outputs/moo/pareto_parallel.html`.
@@ -91,7 +85,6 @@ products are in €1,000; only the reporting layer converts to millions.
 | [check_deck.py](check_deck.py) | Asserts the deck's headline numbers match `outputs/` |
 | [src/upm_assignment/moo_interactive.py](src/upm_assignment/moo_interactive.py) | Interactive 3-D scatter and parallel-coordinates pages |
 | [run_analysis.py](run_analysis.py) | Driver — regenerates `outputs/` |
-| [build_pdf.sh](build_pdf.sh) | Renders `SUMMARY.md` to the submitted 2-page PDF |
 | `outputs/` | Generated tables (CSV), figures (PNG), `headline_metrics.json` |
 
 ## How the results are checked
@@ -108,7 +101,7 @@ The analysis does not take the solver's word for anything:
   against zero and prove nothing.
 - **`alternative_optima()`** reports where the LP is genuinely indifferent, so a single printed
   allocation is not mistaken for the only answer. There is one such tie in the base case; see
-  SUMMARY.md §5.
+  MULTIOBJECTIVE.md.
 
 The three-objective extension reuses the same machinery: every allocation IPR returns is passed
 through `check_solution()`, the ideal vector it computes is cross-checked against the
