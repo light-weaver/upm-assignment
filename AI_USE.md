@@ -15,7 +15,10 @@ each step.
   of the shadow prices.
 - **Chart implementation.** Palette selection and matplotlib code, against a colour-vision-safety
   validator.
-- **Drafting `SUMMARY.md` and `README.md`**, which I then edited for emphasis and framing.
+- **Drafting `SUMMARY.md`, `MULTIOBJECTIVE.md`, the slide deck and `README.md`**, which I then
+  edited for emphasis and framing.
+- **Build tooling.** Rendering the deck to a beamer PDF, and the checks around it: that the numbers
+  quoted on the slides still match the generated outputs, and that no slide overflows its frame.
 
 ## What I decided rather than delegated
 
@@ -47,6 +50,15 @@ I did not take the model's or the solver's word for the results:
 - The type checker initially reported "0 errors" because it was silently not checking the source
   tree. I confirmed this by feeding it a file with deliberate type errors, which it also passed.
   After configuring it properly it found four real unnarrowed-null issues, now fixed.
+- Beamer silently overflows a slide rather than erroring, so text simply vanishes off the bottom.
+  Reading the rendered slides caught four of these. Automating the check against the LaTeX log
+  then found nine, including several I had looked at and passed. The build now fails on any
+  overfull frame.
+- One of those overflows resisted every edit to the text and the figure, always by exactly
+  11.89pt. The cause was the `\bigskip` that pandoc's `longtable` output adds above and below
+  every table, which is fixed and independent of content.
+- Numbers taken from the Pareto front drift between runs, since the representation is a stochastic
+  sample. The deck and the report now quote the stable anchors, and round the knee.
 
 ## Assessment
 

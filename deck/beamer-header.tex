@@ -1,0 +1,33 @@
+% Character substitutions for the pdflatex engine.
+% The summary uses a handful of non-ASCII characters that pdflatex does not map
+% on its own. xelatex/lualatex would handle these natively, but neither has a
+% usable font setup on every machine, and pdflatex is the reliable engine.
+\usepackage{textcomp}
+\usepackage[utf8]{inputenc}
+\usepackage{newunicodechar}
+\newunicodechar{€}{\texteuro}
+\newunicodechar{→}{\textrightarrow}
+\newunicodechar{³}{\textthreesuperior}
+\newunicodechar{—}{---}
+\newunicodechar{–}{--}
+\newunicodechar{−}{\textminus}
+\newunicodechar{·}{\textperiodcentered}
+\newunicodechar{₂}{\textsubscript{2}}
+\newunicodechar{≈}{$\approx$}
+\newunicodechar{×}{$\times$}
+
+% Deck-specific: fill blocks so the two-column decision slide reads as panels.
+\molochset{block=fill}
+
+% Number the content slides from 1: the title page is frame 1 but carries no
+% number, so without this the first real slide would be labelled "2".
+\setbeamertemplate{frame numbering}{%
+  \ifnum\insertframenumber>1\relax\the\numexpr\insertframenumber-1\relax\fi}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{footnote}{size=\tiny}
+
+% Pandoc renders every table as a longtable, which inserts a \bigskip above and
+% below. On a slide that glue is wasted vertical space, and on a dense frame it
+% is enough on its own to push content off the bottom.
+\setlength{\LTpre}{0pt}
+\setlength{\LTpost}{0pt}

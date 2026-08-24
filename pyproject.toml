@@ -6,8 +6,9 @@ readme = "README.md"
 authors = [
     { name = "Bhupinder Saini", email = "bhupinder.saini2.71@gmail.com" }
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.13,<3.14"
 dependencies = [
+    "desdeo",
     "fastexcel>=0.21.0",
     "matplotlib>=3.11.1",
     "polars>=1.44.0",
@@ -31,3 +32,6 @@ dev = [
 [tool.pyrefly]
 project-includes = ["src", "run_analysis.py"]
 search-path = ["src"]
+
+[tool.uv.sources]
+desdeo = { git = "https://github.com/industrial-optimization-group/DESDEO.git", rev = "master" }

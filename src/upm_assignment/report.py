@@ -32,6 +32,9 @@ INK_MUTED = "#52514e"
 SERIES = ("#2a78d6", "#eb6834", "#1baf7a")  # blue, orange, aqua
 GRID = "#d9d8d4"
 
+# Set by slide_style(); suppresses in-figure titles that would duplicate a slide heading.
+SLIDE_MODE = False
+
 # Single hue, light to dark: magnitude reads as depth, not as a change of colour.
 VOLUME_CMAP = LinearSegmentedColormap.from_list(
     "volume", ["#eef4fc", "#9cc1ec", "#2a78d6", "#14406f"]
@@ -65,14 +68,60 @@ def apply_style() -> None:
     )
 
 
+def slide_style() -> None:
+    """Styling for figures that go on slides rather than into a document.
+
+    Two differences from :func:`apply_style`. Type is larger, because a chart sized
+    for a dense A4 page is set far too small once it is projected. And in-figure
+    titles are suppressed -- on a slide the heading above the chart already says
+    what it is, so keeping the baked-in title would print it twice.
+    """
+    global SLIDE_MODE
+    apply_style()
+    SLIDE_MODE = True
+    mpl.rcParams.update(
+        {
+            "font.size": 11,
+            "axes.titlesize": 12,
+            "axes.labelsize": 11,
+            "xtick.labelsize": 10,
+            "ytick.labelsize": 10,
+            "legend.fontsize": 10,
+        }
+    )
+
+
+def document_style() -> None:
+    """Restore document styling after :func:`slide_style`."""
+    global SLIDE_MODE
+    SLIDE_MODE = False
+    apply_style()
+
+
+def _fs(size: float) -> float:
+    """Scale an explicitly-set font size for the current output medium.
+
+    Most type follows rcParams, but annotations and in-axes labels are sized
+    explicitly and would otherwise stay at document size on a slide.
+    """
+    return size * (1.45 if SLIDE_MODE else 1.0)
+
+
 def _title(ax: plt.Axes, title: str, subtitle: str) -> None:
+    """Draw the in-figure title, unless the figure is bound for a slide.
+
+    Every figure in this package and in :mod:`upm_assignment.moo_report` routes
+    its title through here, so this one guard covers nearly all of them.
+    """
+    if SLIDE_MODE:
+        return
     ax.set_title(title, pad=14)
     ax.text(
         0.0,
         1.02,
         subtitle,
         transform=ax.transAxes,
-        fontsize=7,
+        fontsize=_fs(7),
         color=INK_MUTED,
         va="bottom",
     )
@@ -106,7 +155,7 @@ def figure_allocation(solution: Solution, path: Path) -> Path:
                     f"{volume:,.0f}",
                     ha="center",
                     va="center",
-                    fontsize=7.5,
+                    fontsize=_fs(7.5),
                     color="#ffffff" if volume > 0.55 * vmax else INK,
                     fontweight="bold" if at_cap else "normal",
                 )
@@ -167,7 +216,7 @@ def figure_kainuu_sweep(
             textcoords="offset points",
             xytext=(dx, 8),
             ha=align,
-            fontsize=7,
+            fontsize=_fs(7),
             color=INK_MUTED,
         )
 
@@ -216,7 +265,7 @@ def figure_binding(solution: Solution, path: Path) -> Path:
             bar.get_y() + bar.get_height() / 2,
             f"€{value:.2f}",
             va="center",
-            fontsize=7.5,
+            fontsize=_fs(7.5),
             color=INK,
         )
 
@@ -226,7 +275,7 @@ def figure_binding(solution: Solution, path: Path) -> Path:
         if k in set(frame["kind"])
     ]
     present = [k for k in kinds if k in set(frame["kind"])]
-    ax.legend(handles, present, loc="lower right", fontsize=7, handletextpad=0.4)
+    ax.legend(handles, present, loc="lower right", fontsize=_fs(7), handletextpad=0.4)
 
     # Each constraint's right-hand side is a volume, but not the same volume:
     # capacity and availability are m3 of wood, the floor is m3 of softwood
@@ -287,7 +336,7 @@ def figure_softwood_floors(
                 0.95,
                 "infeasible",
                 transform=ax.get_xaxis_transform(),
-                fontsize=6.5,
+                fontsize=_fs(6.5),
                 color=SERIES[1],
                 va="top",
                 ha="left" if wide else "right",
@@ -304,12 +353,12 @@ def figure_softwood_floors(
             0.62,
             f" today {current:.0f}%",
             transform=ax.get_xaxis_transform(),
-            fontsize=6.5,
+            fontsize=_fs(6.5),
             color=INK_MUTED,
             va="bottom",
         )
 
-        ax.set_title(mill, fontsize=8, loc="left")
+        ax.set_title(mill, fontsize=_fs(8), loc="left")
         ax.set_xlabel("Minimum softwood share (%)")
         ax.grid(axis="y", alpha=0.7)
         ax.set_axisbelow(True)
@@ -319,22 +368,23 @@ def figure_softwood_floors(
             ax.spines[side].set_visible(False)
 
     axes[0].set_ylabel("Cost vs base (€M)")
-    fig.suptitle(
-        "What each quality specification costs",
-        x=0.0,
-        y=1.10,
-        ha="left",
-        fontsize=9,
-        fontweight="bold",
-    )
-    fig.text(
-        0.0,
-        1.03,
-        "Flat = the floor is free, the cheapest plan already clears it. "
-        "Only Mill Central's floor costs money today.",
-        fontsize=7,
-        color=INK_MUTED,
-    )
+    if not SLIDE_MODE:
+        fig.suptitle(
+            "What each quality specification costs",
+            x=0.0,
+            y=1.10,
+            ha="left",
+            fontsize=_fs(9),
+            fontweight="bold",
+        )
+        fig.text(
+            0.0,
+            1.03,
+            "Flat = the floor is free, the cheapest plan already clears it. "
+            "Only Mill Central's floor costs money today.",
+            fontsize=_fs(7),
+            color=INK_MUTED,
+        )
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
